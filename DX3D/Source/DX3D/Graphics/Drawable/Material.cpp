@@ -147,7 +147,7 @@ dx3d::Material::Material(const BindableDesc& desc, Graphics& graphics, const aiM
 			Step draw(2);
 
 			// these can be pass-constant (tricky due to layout issues)
-			auto pvs = BVertexShader::Resolve(desc, graphics, "Offset_VS.cso");
+			auto pvs = BVertexShader::Resolve(desc, graphics, "Solid_VS.cso");
 			auto pvsbc = pvs->GetBytecode();
 			draw.AddBindable(std::move(pvs));
 
@@ -160,14 +160,6 @@ dx3d::Material::Material(const BindableDesc& desc, Graphics& graphics, const aiM
 				auto buf = dx3d_dcb::Buffer(std::move(lay));
 				buf[PSCBV_material_color] = DirectX::XMFLOAT3{ 1.0f,0.4f,0.4f };
 				draw.AddBindable(std::make_shared<BCachingPixelConstantBufferEx>(desc, graphics, buf, 1u));
-			}
-
-			{
-				dx3d_dcb::RawLayout lay;
-				lay.Add<dx3d_dcb::Float>("offset");
-				auto buf = dx3d_dcb::Buffer(std::move(lay));
-				buf["offset"] = 0.1f;
-				draw.AddBindable(std::make_shared<BCachingVertexConstantBufferEx>(desc, graphics, buf, 1u));
 			}
 
 			// TODO: better sub-layout generation tech for future consideration maybe

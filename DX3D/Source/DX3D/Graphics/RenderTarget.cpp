@@ -50,16 +50,18 @@ void dx3d::RenderTarget::BindAsTexture(Graphics & graphics, UINT slot) const noe
 	GetContext(graphics)->PSSetShaderResources(slot, 1, _texture_view.GetAddressOf());
 }
 
-// NOTE : to fix trying to bind a texture as a render target while that same resource is still bound as an input resource issue
-void dx3d::RenderTarget::UnbindAsTexture(Graphics& graphics, UINT slot) const noexcept {
-	ID3D11ShaderResourceView* null_srv[] = { nullptr };
-	GetContext(graphics)->PSSetShaderResources(slot, 1, null_srv);
-}
-
 void dx3d::RenderTarget::BindAsTarget(Graphics & graphics) const noexcept {
 	GetContext(graphics)->OMSetRenderTargets(1, _target_view.GetAddressOf(), nullptr);
 }
 
 void dx3d::RenderTarget::BindAsTarget(Graphics & graphics, const DepthStencil & depth_stencil) const noexcept {
 	GetContext(graphics)->OMSetRenderTargets(1, _target_view.GetAddressOf(), depth_stencil._depth_stencil_view.Get());
+}
+
+void dx3d::RenderTarget::Clear(Graphics& graphics, const std::array<float, 4>& color) const noexcept {
+	GetContext(graphics)->ClearRenderTargetView(_target_view.Get(), color.data());
+}
+
+void dx3d::RenderTarget::Clear(Graphics & graphics) const noexcept {
+	Clear(graphics, { 0.0f,0.0f,0.0f,0.0f });
 }

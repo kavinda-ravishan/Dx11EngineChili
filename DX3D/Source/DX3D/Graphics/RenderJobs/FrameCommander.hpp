@@ -31,9 +31,10 @@ namespace dx3d {
 
 			// setup fullscreen shaders
 			_vs_full_ptr = BVertexShader::Resolve(BINDABLE_DESC, graphics, "FullScreen_VS.cso");
-			_ps_full_ptr = BPixelShader::Resolve(BINDABLE_DESC, graphics, "FullScreenEffect_PS.cso");
+			_ps_full_ptr = BPixelShader::Resolve(BINDABLE_DESC, graphics, "Blur_PS.cso");
 			_layout_full_ptr = BInputLayout::Resolve(BINDABLE_DESC, graphics, lay, _vs_full_ptr->GetBytecode());
 			_sampler_full_ptr = BSampler::Resolve(BINDABLE_DESC, graphics, false, true);
+			_blender_full_ptr = BBlender::Resolve(BINDABLE_DESC, graphics, true);
 		}
 
 		void Accept(Job job, size_t target) noexcept {
@@ -47,23 +48,28 @@ namespace dx3d {
 
 			// setup render target used for normal passes
 			_ds.Clear(graphics);
-			// NOTE : to fix trying to bind a texture as a render target while that same resource is still bound as an input resource issue
-			_rt.UnbindAsTexture(graphics, 0u);
-			_rt.BindAsTarget(graphics, _ds);
+			_rt.Clear(graphics);
+			graphics.BindSwapBuffer(_ds);
+
 
 			// main phong lighting pass
+			BBlender::Resolve(desc, graphics, false)->Bind(graphics);
 			BStencil::Resolve(desc, graphics, BStencil::Mode::Off)->Bind(graphics);
 			_passes[0].Execute(graphics);
+			
 			// outline masking pass
 			BStencil::Resolve(desc, graphics, BStencil::Mode::Write)->Bind(graphics);
 			BNullPixelShader::Resolve(desc, graphics)->Bind(graphics);
 			_passes[1].Execute(graphics);
+			
 			// outline drawing pass
-			BStencil::Resolve(desc, graphics, BStencil::Mode::Mask)->Bind(graphics);
+			_rt.BindAsTarget(graphics);
+			BStencil::Resolve(desc, graphics, BStencil::Mode::Off)->Bind(graphics);
 			_passes[2].Execute(graphics);
 
-			// fullscreen funky pass
-			graphics.BindSwapBuffer();
+
+			// fullscreen blur + blend pass
+			graphics.BindSwapBuffer(_ds);
 			_rt.BindAsTexture(graphics, 0u);
 			_vb_full_ptr->Bind(graphics);
 			_ib_full_ptr->Bind(graphics);
@@ -71,6 +77,8 @@ namespace dx3d {
 			_ps_full_ptr->Bind(graphics);
 			_layout_full_ptr->Bind(graphics);
 			_sampler_full_ptr->Bind(graphics);
+			_blender_full_ptr->Bind(graphics);
+			BStencil::Resolve(desc, graphics, BStencil::Mode::Mask)->Bind(graphics);
 			graphics.DrawIndexed(_ib_full_ptr->GetCount());
 		}
 
@@ -90,5 +98,6 @@ namespace dx3d {
 		std::shared_ptr<BPixelShader> _ps_full_ptr{};
 		std::shared_ptr<BInputLayout> _layout_full_ptr{};
 		std::shared_ptr<BSampler> _sampler_full_ptr{};
+		std::shared_ptr<BBlender> _blender_full_ptr{};
 	};
 } // namespace dx3d
