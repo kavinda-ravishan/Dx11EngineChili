@@ -95,45 +95,7 @@ dx3d::TestCube::TestCube(const DrawableDesc& desc, Graphics& graphics, float siz
 			// TODO: better sub-layout generation tech for future consideration maybe
 			draw.AddBindable(BInputLayout::Resolve(BINDABLE_DESC, graphics, model._vertices.GetLayout(), pvsbc));
 
-			// quick and dirty... nicer solution maybe takes a lamba... we'll see :)
-			class TransformCbufScaling final : public BTransformCbuf
-			{
-			public:
-				TransformCbufScaling(const BindableDesc& desc, Graphics& graphics, float scale = 1.04)
-					:
-					BTransformCbuf(desc, graphics),
-					_buf(MakeLayout())
-				{
-					_buf["scale"] = scale;
-				}
-
-				void Accept(TechniqueProbe& probe) override {
-					probe.VisitBuffer(_buf);
-				}
-
-				void Bind(Graphics& graphics) noexcept override {
-					const float scale = _buf["scale"];
-					const auto scale_matrix = DirectX::XMMatrixScaling(scale, scale, scale);
-
-					auto xf = GetTransforms(graphics);
-
-					xf.model_view = xf.model_view * scale_matrix;
-					xf.model_view_proj = xf.model_view_proj * scale_matrix;
-					
-					UpdateBindImpl(graphics, xf);
-				}
-
-			private:
-				static dx3d_dcb::RawLayout MakeLayout() {
-					dx3d_dcb::RawLayout layout;
-					layout.Add<dx3d_dcb::Float>("scale");
-					return layout;
-				}
-
-			private:
-				dx3d_dcb::Buffer _buf;
-			};
-			draw.AddBindable(std::make_shared<TransformCbufScaling>(BINDABLE_DESC, graphics));
+			draw.AddBindable(std::make_shared<BTransformCbuf>(BINDABLE_DESC, graphics));
 
 			// TODO: might need to specify rasterizer when doubled-sided models start being used
 

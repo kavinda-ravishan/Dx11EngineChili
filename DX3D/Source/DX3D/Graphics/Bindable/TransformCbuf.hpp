@@ -8,7 +8,7 @@ namespace dx3d {
 	template<typename C>
 	class BVertexConstantBuffer;
 
-	class BTransformCbuf : public CloningBindable {
+	class BTransformCbuf final : public CloningBindable {
 	protected:
 		struct Transforms {
 			DirectX::XMMATRIX model_view;
