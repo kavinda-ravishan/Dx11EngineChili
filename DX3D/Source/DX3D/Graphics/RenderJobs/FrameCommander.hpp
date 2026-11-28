@@ -33,6 +33,7 @@ namespace dx3d {
 			_vs_full_ptr = BVertexShader::Resolve(BINDABLE_DESC, graphics, "FullScreen_VS.cso");
 			_ps_full_ptr = BPixelShader::Resolve(BINDABLE_DESC, graphics, "FullScreenEffect_PS.cso");
 			_layout_full_ptr = BInputLayout::Resolve(BINDABLE_DESC, graphics, lay, _vs_full_ptr->GetBytecode());
+			_sampler_full_ptr = BSampler::Resolve(BINDABLE_DESC, graphics, false, true);
 		}
 
 		void Accept(Job job, size_t target) noexcept {
@@ -69,6 +70,7 @@ namespace dx3d {
 			_vs_full_ptr->Bind(graphics);
 			_ps_full_ptr->Bind(graphics);
 			_layout_full_ptr->Bind(graphics);
+			_sampler_full_ptr->Bind(graphics);
 			graphics.DrawIndexed(_ib_full_ptr->GetCount());
 		}
 
@@ -87,5 +89,6 @@ namespace dx3d {
 		std::shared_ptr<BVertexShader> _vs_full_ptr{};
 		std::shared_ptr<BPixelShader> _ps_full_ptr{};
 		std::shared_ptr<BInputLayout> _layout_full_ptr{};
+		std::shared_ptr<BSampler> _sampler_full_ptr{};
 	};
 } // namespace dx3d
