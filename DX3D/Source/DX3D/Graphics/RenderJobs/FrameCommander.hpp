@@ -18,7 +18,7 @@ namespace dx3d {
 			_ds(desc, graphics, graphics.GetWidth(), graphics.GetHeight()),
 			_rt1(desc, graphics, graphics.GetWidth(), graphics.GetHeight()),
 			_rt2(desc, graphics, graphics.GetWidth(), graphics.GetHeight()),
-			_blur(desc, graphics)
+			_blur(desc, graphics, 7, 2.6f, "BlurOutline_PS.cso")
 		{
 			// setup fullscreen geometry
 			dx3d_dvtx::VertexLayout lay;
@@ -36,6 +36,7 @@ namespace dx3d {
 			_vs_full_ptr = BVertexShader::Resolve(BINDABLE_DESC, graphics, "FullScreen_VS.cso");
 			_layout_full_ptr = BInputLayout::Resolve(BINDABLE_DESC, graphics, lay, _vs_full_ptr->GetBytecode());
 			_sampler_full_ptr = BSampler::Resolve(BINDABLE_DESC, graphics, false, true);
+			_blender_merge_pre = BBlender::Resolve(BINDABLE_DESC, graphics, true);
 		}
 
 		void Accept(Job job, size_t target) noexcept {
@@ -43,19 +44,27 @@ namespace dx3d {
 		}
 
 		void Execute(const BindableDesc& desc, Graphics& graphics) noxnd {
-			// normally this would be a loop with each pass defining it setup / etc.
+			// normally this would be a loop with each pass defining its setup / etc.
 			// and later on it would be a complex graph with parallel execution contingent
 			// on input / output requirements
 
 			// setup render target used for normal passes
 			_ds.Clear(graphics);
 			_rt1.Clear(graphics);
-			_rt1.BindAsTarget(graphics, _ds);
+			graphics.BindSwapBuffer(_ds);
 
 			// main phong lighting pass
 			BBlender::Resolve(desc, graphics, false)->Bind(graphics);
 			BStencil::Resolve(desc, graphics, BStencil::Mode::Off)->Bind(graphics);
 			_passes[0].Execute(graphics);
+			// outline masking pass
+			BStencil::Resolve(desc, graphics, BStencil::Mode::Write)->Bind(graphics);
+			BNullPixelShader::Resolve(desc, graphics)->Bind(graphics);
+			_passes[1].Execute(graphics);
+			// outline drawing pass
+			_rt1.BindAsTarget(graphics);
+			BStencil::Resolve(desc, graphics, BStencil::Mode::Off)->Bind(graphics);
+			_passes[2].Execute(graphics);
 
 			// fullscreen blur h-pass
 			_rt2.BindAsTarget(graphics);
@@ -69,9 +78,11 @@ namespace dx3d {
 			_blur.SetHorizontal(graphics);
 			graphics.DrawIndexed(_ib_full_ptr->GetCount());
 
-			// fullscreen blur v-pass
-			graphics.BindSwapBuffer();
+			// fullscreen blur v-pass + combine
+			graphics.BindSwapBuffer(_ds);
 			_rt2.BindAsTexture(graphics, 0u);
+			_blender_merge_pre->Bind(graphics);
+			BStencil::Resolve(desc, graphics, BStencil::Mode::Mask)->Bind(graphics);
 			_blur.SetVertical(graphics);
 			graphics.DrawIndexed(_ib_full_ptr->GetCount());
 		}
@@ -97,5 +108,6 @@ namespace dx3d {
 		std::shared_ptr<BVertexShader> _vs_full_ptr{};
 		std::shared_ptr<BInputLayout> _layout_full_ptr{};
 		std::shared_ptr<BSampler> _sampler_full_ptr{};
+		std::shared_ptr<BBlender> _blender_merge_pre{};
 	};
 } // namespace dx3d

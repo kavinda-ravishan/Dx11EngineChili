@@ -7,12 +7,12 @@ namespace dx3d {
 
 	class BlurPack : public Base {
 	public:
-		BlurPack(const BaseDesc& desc, Graphics& graphics, int radius = 7, float sigma = 2.6f)
+		BlurPack(const BaseDesc& desc, Graphics& graphics, int radius = 7, float sigma = 2.6f, const char* shader = "Blur_PS.cso")
 			:
 			Base(desc),
 			_radius(radius),
 			_sigma(sigma),
-			_shader(BINDABLE_DESC, graphics, "Blur_PS.cso"),
+			_shader(BINDABLE_DESC, graphics, shader),
 			_pcb(BINDABLE_DESC, graphics, 0u),
 			_ccb(BINDABLE_DESC, graphics, 1u)
 		{
