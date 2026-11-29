@@ -417,8 +417,9 @@ void dx3d::Game::OnInternalUpdate() {
 	if (_graphics->IsImguiEnabled()) {
 		_camera->SpawnControlWindow();
 		_point_light->SpawnControlWindow();
+		_fc->ShowWindows(*_graphics);
+		
 		_model_probe->SpawnWindow(*_sponza);
-
 		//_stripey->ShowWindow(*_graphics, "Stripey");
 		//_nano->ShowWindow(*_graphics, "Nano");
 		//_gobber->ShowWindow(*_graphics, "Gobber");

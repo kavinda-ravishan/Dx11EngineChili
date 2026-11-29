@@ -4,7 +4,7 @@ SamplerState splr;
 cbuffer Kernel
 {
     uint n_taps;
-    float4 coefficients[15];
+    float4 coefficients[31];
 }
 
 cbuffer Control

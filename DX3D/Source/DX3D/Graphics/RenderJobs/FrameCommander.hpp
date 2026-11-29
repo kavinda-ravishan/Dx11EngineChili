@@ -82,6 +82,10 @@ namespace dx3d {
 			}
 		}
 
+		void ShowWindows(Graphics& graphics) {
+			_blur.ShowWindow(graphics);
+		}
+
 	private:
 		std::array<Pass, 3> _passes{};
 		DepthStencil _ds;
