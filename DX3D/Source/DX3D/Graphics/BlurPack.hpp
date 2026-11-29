@@ -16,7 +16,7 @@ namespace dx3d {
 			_pcb(BINDABLE_DESC, graphics, 0u),
 			_ccb(BINDABLE_DESC, graphics, 1u)
 		{
-			SetKernel(graphics, radius, sigma);
+			SetKernelGauss(graphics, radius, sigma);
 		}
 
 		void Bind(Graphics& graphics) noexcept {
@@ -35,19 +35,51 @@ namespace dx3d {
 
 		void ShowWindow(Graphics& graphics) {
 			ImGui::Begin("Blur");
-			bool radChange = ImGui::SliderInt("Radius", &_radius, 0, 15);
-			bool sigChange = ImGui::SliderFloat("Sigma", &_sigma, 0.1f, ImGuiSliderFlags_Logarithmic);
+
+			bool filter_changed = false;
+			{
+				const char* items[] = { "Gauss","Box" };
+				static const char* cur_item = items[0];
+				if (ImGui::BeginCombo("Filter Type", cur_item)) {
+
+					for (int n = 0; n < std::size(items); n++) {
+					
+						const bool is_selected = (cur_item == items[n]);
+						if (ImGui::Selectable(items[n], is_selected)) {
+							filter_changed = true;
+							cur_item = items[n];
+
+							if (cur_item == items[0]) {
+								_kernel_type = KernelType::Gauss;
+							} else if (cur_item == items[1]) {
+								_kernel_type = KernelType::Box;
+							}
+						}
+						
+						if (is_selected) {
+							ImGui::SetItemDefaultFocus();
+						}
+					}
+					ImGui::EndCombo();
+				}
+			}
+
+			bool rad_change = ImGui::SliderInt("Radius", &_radius, 0, 15);
+			bool sig_change = ImGui::SliderFloat("Sigma", &_sigma, 0.1f, ImGuiSliderFlags_Logarithmic);
 			
-			if (radChange || sigChange) {
-				SetKernel(graphics, _radius, _sigma);
+			if (rad_change || sig_change || filter_changed) {
+				if (_kernel_type == KernelType::Gauss) {
+					SetKernelGauss(graphics, _radius, _sigma);
+				} else if (_kernel_type == KernelType::Box) {
+					SetKernelBox(graphics, _radius);
+				}
 			}
 
 			ImGui::End();
 		}
 
-		// nTaps should be 6sigma - 1
 		// for more accurate coefs, need to integrate, but meh :/
-		void SetKernel(Graphics& graphics, int radius, float sigma) noxnd {
+		void SetKernelGauss(Graphics& graphics, int radius, float sigma) noxnd {
 			assert(radius <= 15);
 			Kernel k;
 			k.n_taps = radius * 2 + 1;
@@ -66,19 +98,40 @@ namespace dx3d {
 			_pcb.Update(graphics, k);
 		}
 
+		void SetKernelBox(Graphics& gfx, int radius) noxnd {
+			assert(radius <= _max_radius);
+			
+			Kernel k;
+			k.n_taps = radius * 2 + 1;
+			const float c = 1.0f / k.n_taps;
+			for (int i = 0; i < k.n_taps; i++)
+			{
+				k.coefficients[i].x = c;
+			}
+			_pcb.Update(gfx, k);
+		}
+
 	private:
-		int _radius{};
-		float _sigma{};
+		enum class KernelType {
+			Gauss,
+			Box,
+		};
+		
+		static constexpr int _max_radius{ 15 };
 		struct Kernel {
 			int n_taps{};
 			float padding[3];
-			DirectX::XMFLOAT4 coefficients[31]{};
+			DirectX::XMFLOAT4 coefficients[(_max_radius * 2) + 1]{};
 		};
+		
 		struct Control {
 			BOOL horizontal;
 			float padding[3];
 		};
 
+		KernelType _kernel_type{ KernelType::Gauss };
+		int _radius{};
+		float _sigma{};
 		BPixelShader _shader;
 		BPixelConstantBuffer<Kernel> _pcb;
 		BPixelConstantBuffer<Control> _ccb;

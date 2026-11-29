@@ -1,10 +1,11 @@
 Texture2D tex;
 SamplerState splr;
 
+static const int max_radius = 15;
 cbuffer Kernel
 {
     uint n_taps;
-    float4 coefficients[31];
+    float4 coefficients[(max_radius * 2) + 1];
 }
 
 cbuffer Control
