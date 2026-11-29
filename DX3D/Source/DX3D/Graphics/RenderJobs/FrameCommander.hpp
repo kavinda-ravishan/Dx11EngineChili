@@ -6,16 +6,19 @@
 #include <DX3D/Graphics/RenderTarget.hpp>
 #include <DX3D/Graphics/RenderJobs/Pass.hpp>
 #include <DX3D/Graphics/RenderJobs/Job.hpp>
+#include <DX3D/Graphics/BlurPack.hpp>
 
 namespace dx3d {
 
 	class FrameCommander : public Base {
 	public:
 		FrameCommander(const BaseDesc& desc, Graphics& graphics)
-			: 
-			Base(desc), 
-			_ds(desc, graphics, graphics.GetWidth(), graphics.GetHeight()), 
-			_rt(desc, graphics, graphics.GetWidth(), graphics.GetHeight())
+			:
+			Base(desc),
+			_ds(desc, graphics, graphics.GetWidth(), graphics.GetHeight()),
+			_rt1(desc, graphics, graphics.GetWidth(), graphics.GetHeight()),
+			_rt2(desc, graphics, graphics.GetWidth(), graphics.GetHeight()),
+			_blur(desc, graphics)
 		{
 			// setup fullscreen geometry
 			dx3d_dvtx::VertexLayout lay;
@@ -26,59 +29,50 @@ namespace dx3d {
 			buf_full.EmplaceBack(DirectX::XMFLOAT2{ -1,-1 });
 			buf_full.EmplaceBack(DirectX::XMFLOAT2{ 1,-1 });
 			_vb_full_ptr = BVertexBuffer::Resolve(BINDABLE_DESC, graphics, "$Full", std::move(buf_full));
-			std::vector<unsigned short> indices { 0,1,2,1,3,2 };
+			std::vector<unsigned short> indices{ 0,1,2,1,3,2 };
 			_ib_full_ptr = BIndexBuffer::Resolve(BINDABLE_DESC, graphics, "$Full", std::move(indices));
 
 			// setup fullscreen shaders
 			_vs_full_ptr = BVertexShader::Resolve(BINDABLE_DESC, graphics, "FullScreen_VS.cso");
-			_ps_full_ptr = BPixelShader::Resolve(BINDABLE_DESC, graphics, "Blur_PS.cso");
 			_layout_full_ptr = BInputLayout::Resolve(BINDABLE_DESC, graphics, lay, _vs_full_ptr->GetBytecode());
 			_sampler_full_ptr = BSampler::Resolve(BINDABLE_DESC, graphics, false, true);
-			_blender_full_ptr = BBlender::Resolve(BINDABLE_DESC, graphics, true);
 		}
 
 		void Accept(Job job, size_t target) noexcept {
 			_passes[target].Accept(job);
 		}
 
-		void Execute(const BindableDesc& desc, Graphics& graphics) const noxnd {
+		void Execute(const BindableDesc& desc, Graphics& graphics) noxnd {
 			// normally this would be a loop with each pass defining it setup / etc.
 			// and later on it would be a complex graph with parallel execution contingent
 			// on input / output requirements
 
 			// setup render target used for normal passes
 			_ds.Clear(graphics);
-			_rt.Clear(graphics);
-			graphics.BindSwapBuffer(_ds);
-
+			_rt1.Clear(graphics);
+			_rt1.BindAsTarget(graphics, _ds);
 
 			// main phong lighting pass
 			BBlender::Resolve(desc, graphics, false)->Bind(graphics);
 			BStencil::Resolve(desc, graphics, BStencil::Mode::Off)->Bind(graphics);
 			_passes[0].Execute(graphics);
-			
-			// outline masking pass
-			BStencil::Resolve(desc, graphics, BStencil::Mode::Write)->Bind(graphics);
-			BNullPixelShader::Resolve(desc, graphics)->Bind(graphics);
-			_passes[1].Execute(graphics);
-			
-			// outline drawing pass
-			_rt.BindAsTarget(graphics);
-			BStencil::Resolve(desc, graphics, BStencil::Mode::Off)->Bind(graphics);
-			_passes[2].Execute(graphics);
 
-
-			// fullscreen blur + blend pass
-			graphics.BindSwapBuffer(_ds);
-			_rt.BindAsTexture(graphics, 0u);
+			// fullscreen blur h-pass
+			_rt2.BindAsTarget(graphics);
+			_rt1.BindAsTexture(graphics, 0);
 			_vb_full_ptr->Bind(graphics);
 			_ib_full_ptr->Bind(graphics);
 			_vs_full_ptr->Bind(graphics);
-			_ps_full_ptr->Bind(graphics);
 			_layout_full_ptr->Bind(graphics);
 			_sampler_full_ptr->Bind(graphics);
-			_blender_full_ptr->Bind(graphics);
-			BStencil::Resolve(desc, graphics, BStencil::Mode::Mask)->Bind(graphics);
+			_blur.Bind(graphics);
+			_blur.SetHorizontal(graphics);
+			graphics.DrawIndexed(_ib_full_ptr->GetCount());
+
+			// fullscreen blur v-pass
+			graphics.BindSwapBuffer();
+			_rt2.BindAsTexture(graphics, 0u);
+			_blur.SetVertical(graphics);
 			graphics.DrawIndexed(_ib_full_ptr->GetCount());
 		}
 
@@ -91,13 +85,13 @@ namespace dx3d {
 	private:
 		std::array<Pass, 3> _passes{};
 		DepthStencil _ds;
-		RenderTarget _rt;
+		RenderTarget _rt1;
+		RenderTarget _rt2;
+		BlurPack _blur;
 		std::shared_ptr<BVertexBuffer> _vb_full_ptr{};
 		std::shared_ptr<BIndexBuffer> _ib_full_ptr{};
 		std::shared_ptr<BVertexShader> _vs_full_ptr{};
-		std::shared_ptr<BPixelShader> _ps_full_ptr{};
 		std::shared_ptr<BInputLayout> _layout_full_ptr{};
 		std::shared_ptr<BSampler> _sampler_full_ptr{};
-		std::shared_ptr<BBlender> _blender_full_ptr{};
 	};
 } // namespace dx3d

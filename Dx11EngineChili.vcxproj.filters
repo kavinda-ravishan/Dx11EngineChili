@@ -422,6 +422,9 @@
     <ClInclude Include="DX3D\Source\DX3D\Graphics\RenderTarget.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="DX3D\Source\DX3D\Graphics\BlurPack.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="DX3D\Assets\Shaders\PhongDif_VS.hlsl" />
@@ -441,6 +444,7 @@
     <FxCompile Include="DX3D\Assets\Shaders\PhongDifSpc_VS.hlsl" />
     <FxCompile Include="DX3D\Assets\Shaders\Offset_VS.hlsl" />
     <FxCompile Include="DX3D\Assets\Shaders\FullScreen_VS.hlsl" />
+    <FxCompile Include="DX3D\Assets\Shaders\BlurOutline_PS.hlsl" />
     <FxCompile Include="DX3D\Assets\Shaders\Blur_PS.hlsl" />
   </ItemGroup>
   <ItemGroup>
