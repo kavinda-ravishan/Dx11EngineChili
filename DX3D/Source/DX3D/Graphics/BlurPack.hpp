@@ -33,9 +33,7 @@ namespace dx3d {
 			_ccb.Update(graphics, { FALSE });
 		}
 
-		void ShowWindow(Graphics& graphics) {
-			ImGui::Begin("Blur");
-
+		void RenderWidgets(Graphics& graphics) {
 			bool filter_changed = false;
 			{
 				const char* items[] = { "Gauss","Box" };
@@ -74,8 +72,6 @@ namespace dx3d {
 					SetKernelBox(graphics, _radius);
 				}
 			}
-
-			ImGui::End();
 		}
 
 		// for more accurate coefs, need to integrate, but meh :/

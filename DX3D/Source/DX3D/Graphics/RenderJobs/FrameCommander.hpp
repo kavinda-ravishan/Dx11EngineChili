@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <optional>
 #include <DX3D/Graphics/Bindable/BindableCommon.hpp>
 #include <DX3D/Graphics/Graphics.hpp>
 #include <DX3D/Graphics/DepthStencil.hpp>
@@ -16,8 +17,8 @@ namespace dx3d {
 			:
 			Base(desc),
 			_ds(desc, graphics, graphics.GetWidth(), graphics.GetHeight()),
-			_rt1(desc, graphics, graphics.GetWidth()/2, graphics.GetHeight()/2),
-			_rt2(desc, graphics, graphics.GetWidth()/2 , graphics.GetHeight()/2),
+			_rt1(std::in_place, desc, graphics, graphics.GetWidth() / _down_factor, graphics.GetHeight() / _down_factor),
+			_rt2(std::in_place, desc, graphics, graphics.GetWidth() / _down_factor, graphics.GetHeight() / _down_factor),
 			_blur(desc, graphics, 7, 2.6f, "BlurOutline_PS.cso")
 		{
 			// setup fullscreen geometry
@@ -51,7 +52,7 @@ namespace dx3d {
 
 			// setup render target used for normal passes
 			_ds.Clear(graphics);
-			_rt1.Clear(graphics);
+			_rt1->Clear(graphics);
 			graphics.BindSwapBuffer(_ds);
 
 			// main phong lighting pass
@@ -63,13 +64,13 @@ namespace dx3d {
 			BNullPixelShader::Resolve(desc, graphics)->Bind(graphics);
 			_passes[1].Execute(graphics);
 			// outline drawing pass
-			_rt1.BindAsTarget(graphics);
+			_rt1->BindAsTarget(graphics);
 			BStencil::Resolve(desc, graphics, BStencil::Mode::Off)->Bind(graphics);
 			_passes[2].Execute(graphics);
 
 			// fullscreen blur h-pass
-			_rt2.BindAsTarget(graphics);
-			_rt1.BindAsTexture(graphics, 0);
+			_rt2->BindAsTarget(graphics);
+			_rt1->BindAsTexture(graphics, 0);
 			_vb_full_ptr->Bind(graphics);
 			_ib_full_ptr->Bind(graphics);
 			_vs_full_ptr->Bind(graphics);
@@ -81,7 +82,7 @@ namespace dx3d {
 
 			// fullscreen blur v-pass + combine
 			graphics.BindSwapBuffer(_ds);
-			_rt2.BindAsTexture(graphics, 0u);
+			_rt2->BindAsTexture(graphics, 0u);
 			_blender_merge_pre->Bind(graphics);
 			_sampler_full_bilin->Bind(graphics);
 			BStencil::Resolve(desc, graphics, BStencil::Mode::Mask)->Bind(graphics);
@@ -96,14 +97,24 @@ namespace dx3d {
 		}
 
 		void ShowWindows(Graphics& graphics) {
-			_blur.ShowWindow(graphics);
+			if (ImGui::Begin("Blur"))
+			{
+				if (ImGui::SliderInt("Down Factor", &_down_factor, 1, 16))
+				{
+					_rt1.emplace(BaseDesc{ GetLogger() }, graphics, graphics.GetWidth() / _down_factor, graphics.GetHeight() / _down_factor);
+					_rt2.emplace(BaseDesc{ GetLogger() }, graphics, graphics.GetWidth() / _down_factor, graphics.GetHeight() / _down_factor);
+				}
+				_blur.RenderWidgets(graphics);
+			}
+			ImGui::End();
 		}
 
 	private:
 		std::array<Pass, 3> _passes{};
+		int _down_factor{ 1 };
 		DepthStencil _ds;
-		RenderTarget _rt1;
-		RenderTarget _rt2;
+		std::optional<RenderTarget> _rt1;
+		std::optional<RenderTarget> _rt2;
 		BlurPack _blur;
 		std::shared_ptr<BVertexBuffer> _vb_full_ptr{};
 		std::shared_ptr<BIndexBuffer> _ib_full_ptr{};
