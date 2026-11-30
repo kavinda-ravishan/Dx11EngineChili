@@ -440,20 +440,9 @@ void dx3d::Game::OnInternalUpdate() {
 void dx3d::Game::IOControls() noexcept {
 	static float translation_multiplier{ 1.0f };
 
-	const bool free_camera_movments = !_window->IsCursorEnabled();
-
 	const auto dt = _timer->Mark();
-
-	const auto& mouse_delta = _window->_mouse->GetRawDelta();
-	const auto& mouse_wheel_delta = _window->_mouse->GetWheelDelta();
-
+	
 	const char key = _window->_keyboard->GetCharKey();
-
-	if (free_camera_movments) {
-		_camera->Rotate(static_cast<float>(mouse_delta[0]), static_cast<float>(mouse_delta[1]));
-		translation_multiplier = std::clamp(translation_multiplier + (mouse_wheel_delta / 5.0f), 0.1f, 5.0f);
-	}
-
 	switch (key) {
 	
 	// imGUI menu state
@@ -477,33 +466,41 @@ void dx3d::Game::IOControls() noexcept {
 		}
 		break;
 	}
-
-	// movement controls
-	case 'w':
-		if (free_camera_movments) _camera->Translate({ 0.0f, 0.0f, dt * translation_multiplier });
-		break;
-	case 's':
-		if (free_camera_movments) _camera->Translate({ 0.0f, 0.0f, -dt * translation_multiplier });
-		break;
-	case 'a':
-		if (free_camera_movments) _camera->Translate({ -dt * translation_multiplier, 0.0f, 0.0f });
-		break;
-	case 'd':
-		if (free_camera_movments) _camera->Translate({ dt * translation_multiplier, 0.0f, 0.0f });
-		break;
-	case 'r':
-		if (free_camera_movments) _camera->Translate({ 0.0f, dt * translation_multiplier, 0.0f });
-		break;
-	case 'f':
-		if (free_camera_movments) _camera->Translate({ 0.0f, -dt * translation_multiplier, 0.0f });
-		break;
 	
 	default:
 		break;
 	}
 
+	const auto& mouse_delta = _window->_mouse->GetRawDelta();
+	const auto& mouse_wheel_delta = _window->_mouse->GetWheelDelta();
+
+	const bool free_camera_movments = !_window->IsCursorEnabled();
+	if (free_camera_movments) {
+		// Mouse control
+		_camera->Rotate(static_cast<float>(mouse_delta[0]), static_cast<float>(mouse_delta[1]));
+		translation_multiplier = std::clamp(translation_multiplier + (mouse_wheel_delta / 5.0f), 0.1f, 5.0f);
+
+		// Keyboard movement controls
+		if (_window->_keyboard->KeyIsPressed('W')) {
+			 _camera->Translate({ 0.0f, 0.0f, dt * translation_multiplier });
+		}
+		if (_window->_keyboard->KeyIsPressed('S')) {
+			_camera->Translate({ 0.0f, 0.0f, -dt * translation_multiplier });
+		}
+		if (_window->_keyboard->KeyIsPressed('A')) {
+			_camera->Translate({ -dt * translation_multiplier, 0.0f, 0.0f });
+		}
+		if (_window->_keyboard->KeyIsPressed('D')) {
+			_camera->Translate({ dt * translation_multiplier, 0.0f, 0.0f });
+		}
+		if (_window->_keyboard->KeyIsPressed('R')) {
+			_camera->Translate({ 0.0f, dt * translation_multiplier, 0.0f });
+		}
+		if (_window->_keyboard->KeyIsPressed('F')) {
+			_camera->Translate({ 0.0f, -dt * translation_multiplier, 0.0f });
+		}
+	}
+
 	_window->_mouse->Clear();
 	_window->_keyboard->Clear();
 }
-
-
