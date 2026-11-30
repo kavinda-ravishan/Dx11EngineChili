@@ -16,6 +16,8 @@ namespace dx3d {
 		void Clear(Graphics& graphics) const noexcept;
 	
 	private:
+		const UINT _width{};
+		const UINT _height{};
 		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> _texture_view{};
 		Microsoft::WRL::ComPtr<ID3D11RenderTargetView> _target_view{};
 	};

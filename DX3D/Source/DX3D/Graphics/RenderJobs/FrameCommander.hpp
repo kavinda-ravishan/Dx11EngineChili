@@ -16,8 +16,8 @@ namespace dx3d {
 			:
 			Base(desc),
 			_ds(desc, graphics, graphics.GetWidth(), graphics.GetHeight()),
-			_rt1(desc, graphics, graphics.GetWidth(), graphics.GetHeight()),
-			_rt2(desc, graphics, graphics.GetWidth(), graphics.GetHeight()),
+			_rt1(desc, graphics, graphics.GetWidth()/2, graphics.GetHeight()/2),
+			_rt2(desc, graphics, graphics.GetWidth()/2 , graphics.GetHeight()/2),
 			_blur(desc, graphics, 7, 2.6f, "BlurOutline_PS.cso")
 		{
 			// setup fullscreen geometry
@@ -35,7 +35,8 @@ namespace dx3d {
 			// setup fullscreen shaders
 			_vs_full_ptr = BVertexShader::Resolve(BINDABLE_DESC, graphics, "FullScreen_VS.cso");
 			_layout_full_ptr = BInputLayout::Resolve(BINDABLE_DESC, graphics, lay, _vs_full_ptr->GetBytecode());
-			_sampler_full_ptr = BSampler::Resolve(BINDABLE_DESC, graphics, false, true);
+			_sampler_full_point = BSampler::Resolve(BINDABLE_DESC, graphics, false, true);
+			_sampler_full_bilin = BSampler::Resolve(BINDABLE_DESC, graphics, true, true);
 			_blender_merge_pre = BBlender::Resolve(BINDABLE_DESC, graphics, true);
 		}
 
@@ -73,7 +74,7 @@ namespace dx3d {
 			_ib_full_ptr->Bind(graphics);
 			_vs_full_ptr->Bind(graphics);
 			_layout_full_ptr->Bind(graphics);
-			_sampler_full_ptr->Bind(graphics);
+			_sampler_full_point->Bind(graphics);
 			_blur.Bind(graphics);
 			_blur.SetHorizontal(graphics);
 			graphics.DrawIndexed(_ib_full_ptr->GetCount());
@@ -82,6 +83,7 @@ namespace dx3d {
 			graphics.BindSwapBuffer(_ds);
 			_rt2.BindAsTexture(graphics, 0u);
 			_blender_merge_pre->Bind(graphics);
+			_sampler_full_bilin->Bind(graphics);
 			BStencil::Resolve(desc, graphics, BStencil::Mode::Mask)->Bind(graphics);
 			_blur.SetVertical(graphics);
 			graphics.DrawIndexed(_ib_full_ptr->GetCount());
@@ -108,6 +110,8 @@ namespace dx3d {
 		std::shared_ptr<BVertexShader> _vs_full_ptr{};
 		std::shared_ptr<BInputLayout> _layout_full_ptr{};
 		std::shared_ptr<BSampler> _sampler_full_ptr{};
+		std::shared_ptr<BSampler> _sampler_full_point{};
+		std::shared_ptr<BSampler> _sampler_full_bilin{};
 		std::shared_ptr<BBlender> _blender_merge_pre{};
 	};
 } // namespace dx3d

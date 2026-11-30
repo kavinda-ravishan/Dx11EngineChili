@@ -118,16 +118,7 @@ dx3d::Graphics::Graphics(const GraphicsDesc& desc)
 		"Failed to create render target view"
 	);
 
-	// confifure viewport
-	D3D11_VIEWPORT view_port{};
-	view_port.Width = static_cast<float>(_window_size.width);
-	view_port.Height = static_cast<float>(_window_size.height);
-	view_port.MinDepth = 0;
-	view_port.MaxDepth = 1;
-	view_port.TopLeftX = 0;
-	view_port.TopLeftY = 0;
-	_context->RSSetViewports(1u, &view_port);
-
+	// init imgui d3d impl
 	ImGui_ImplDX11_Init(_device.Get(), _context.Get());
 }
 
@@ -175,10 +166,30 @@ void dx3d::Graphics::DrawIndexed(UINT count) noxnd {
 
 void dx3d::Graphics::BindSwapBuffer() noexcept {
 	_context->OMSetRenderTargets(1u, _target_view.GetAddressOf(), nullptr);
+
+	// configure viewport
+	D3D11_VIEWPORT vp;
+	vp.Width = (float)_window_size.width;
+	vp.Height = (float)_window_size.height;
+	vp.MinDepth = 0.0f;
+	vp.MaxDepth = 1.0f;
+	vp.TopLeftX = 0.0f;
+	vp.TopLeftY = 0.0f;
+	_context->RSSetViewports(1u, &vp);
 }
 
 void dx3d::Graphics::BindSwapBuffer(const dx3d::DepthStencil& ds) noexcept {
 	_context->OMSetRenderTargets(1u, _target_view.GetAddressOf(), ds._depth_stencil_view.Get());
+
+	// configure viewport
+	D3D11_VIEWPORT vp;
+	vp.Width = (float)_window_size.width;
+	vp.Height = (float)_window_size.height;
+	vp.MinDepth = 0.0f;
+	vp.MaxDepth = 1.0f;
+	vp.TopLeftX = 0.0f;
+	vp.TopLeftY = 0.0f;
+	_context->RSSetViewports(1u, &vp);
 }
 
 uint32_t dx3d::Graphics::GetWidth() const noexcept {

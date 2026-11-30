@@ -3,7 +3,7 @@
 #include <DX3D/Graphics/RenderTarget.hpp>
 
 dx3d::RenderTarget::RenderTarget(const BaseDesc& desc, Graphics& graphics, UINT width, UINT height)
-	: Base(desc)
+	: Base(desc), _width(width), _height(height)
 {
 	// create texture resource
 	D3D11_TEXTURE2D_DESC texture_desc {};
@@ -52,10 +52,30 @@ void dx3d::RenderTarget::BindAsTexture(Graphics & graphics, UINT slot) const noe
 
 void dx3d::RenderTarget::BindAsTarget(Graphics & graphics) const noexcept {
 	GetContext(graphics)->OMSetRenderTargets(1, _target_view.GetAddressOf(), nullptr);
+
+	// configure viewport
+	D3D11_VIEWPORT vp{};
+	vp.Width = (float)_width;
+	vp.Height= (float)_height;
+	vp.MinDepth = 0.0f;
+	vp.MaxDepth = 1.0f;
+	vp.TopLeftX = 0.0f;
+	vp.TopLeftY = 0.0f;
+	GetContext(graphics)->RSSetViewports(1u, &vp);
 }
 
 void dx3d::RenderTarget::BindAsTarget(Graphics & graphics, const DepthStencil & depth_stencil) const noexcept {
 	GetContext(graphics)->OMSetRenderTargets(1, _target_view.GetAddressOf(), depth_stencil._depth_stencil_view.Get());
+
+	// configure viewport
+	D3D11_VIEWPORT vp{};
+	vp.Width = (float)_width;
+	vp.Height = (float)_height;
+	vp.MinDepth = 0.0f;
+	vp.MaxDepth = 1.0f;
+	vp.TopLeftX = 0.0f;
+	vp.TopLeftY = 0.0f;
+	GetContext(graphics)->RSSetViewports(1u, &vp);
 }
 
 void dx3d::RenderTarget::Clear(Graphics& graphics, const std::array<float, 4>& color) const noexcept {
