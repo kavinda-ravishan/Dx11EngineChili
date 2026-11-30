@@ -412,7 +412,7 @@ void dx3d::Game::OnInternalUpdate() {
 	_cube->Submit(*_fc);
 	_cube2->Submit(*_fc);
 
-	_fc->Execute(BINDABLE_DESC, *_graphics);
+	_fc->Execute(*_graphics);
 	
 	if (_graphics->IsImguiEnabled()) {
 		_camera->SpawnControlWindow();

@@ -45,7 +45,7 @@ namespace dx3d {
 			_passes[target].Accept(job);
 		}
 
-		void Execute(const BindableDesc& desc, Graphics& graphics) noxnd {
+		void Execute(Graphics& graphics) noxnd {
 			// normally this would be a loop with each pass defining its setup / etc.
 			// and later on it would be a complex graph with parallel execution contingent
 			// on input / output requirements
@@ -56,16 +56,16 @@ namespace dx3d {
 			graphics.BindSwapBuffer(_ds);
 
 			// main phong lighting pass
-			BBlender::Resolve(desc, graphics, false)->Bind(graphics);
-			BStencil::Resolve(desc, graphics, BStencil::Mode::Off)->Bind(graphics);
+			BBlender::Resolve(BINDABLE_DESC, graphics, false)->Bind(graphics);
+			BStencil::Resolve(BINDABLE_DESC, graphics, BStencil::Mode::Off)->Bind(graphics);
 			_passes[0].Execute(graphics);
 			// outline masking pass
-			BStencil::Resolve(desc, graphics, BStencil::Mode::Write)->Bind(graphics);
-			BNullPixelShader::Resolve(desc, graphics)->Bind(graphics);
+			BStencil::Resolve(BINDABLE_DESC, graphics, BStencil::Mode::Write)->Bind(graphics);
+			BNullPixelShader::Resolve(BINDABLE_DESC, graphics)->Bind(graphics);
 			_passes[1].Execute(graphics);
 			// outline drawing pass
 			_rt1->BindAsTarget(graphics);
-			BStencil::Resolve(desc, graphics, BStencil::Mode::Off)->Bind(graphics);
+			BStencil::Resolve(BINDABLE_DESC, graphics, BStencil::Mode::Off)->Bind(graphics);
 			_passes[2].Execute(graphics);
 
 			// fullscreen blur h-pass
@@ -85,7 +85,7 @@ namespace dx3d {
 			_rt2->BindAsTexture(graphics, 0u);
 			_blender_merge_pre->Bind(graphics);
 			_sampler_full_bilin->Bind(graphics);
-			BStencil::Resolve(desc, graphics, BStencil::Mode::Mask)->Bind(graphics);
+			BStencil::Resolve(BINDABLE_DESC, graphics, BStencil::Mode::Mask)->Bind(graphics);
 			_blur.SetVertical(graphics);
 			graphics.DrawIndexed(_ib_full_ptr->GetCount());
 		}
